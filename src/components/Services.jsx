@@ -1,14 +1,55 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { ArrowUpRight } from 'lucide-react';
 import { SERVICES } from '../data/portfolioData';
 
 export default function Services() {
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 80%',
+          toggleActions: 'play none none reverse',
+        },
+      });
+
+      tl.from('.services-heading', { y: 20, opacity: 0, duration: 0.5, ease: 'power3.out' }).from(
+        '.service-item',
+        {
+          y: 25,
+          x: -10,
+          opacity: 0,
+          duration: 0.45,
+          stagger: 0.07,
+          ease: 'back.out(1.4)',
+        },
+        '-=0.2'
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const handleCardPointerMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   return (
     <section
       id="services"
+      ref={sectionRef}
       className="relative z-10 py-20 px-6 md:px-16 lg:px-24 border-t border-white/5"
     >
       <div className="max-w-7xl mx-auto">
-        <div className="mb-12">
+        <div className="services-heading mb-12">
           <div className="flex items-center gap-2.5 mb-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[#ff2a3b] shadow-[0_0_10px_#ff2a3b]" />
             <p className="text-[#a31515] text-xs sm:text-sm font-bold uppercase tracking-[0.22em]">
@@ -26,9 +67,12 @@ export default function Services() {
             <a
               key={svc.num}
               href="#contact"
-              className="group glass glass-grid-card rounded-3xl p-4 sm:p-5 md:px-7 md:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 no-underline"
+              onPointerMove={handleCardPointerMove}
+              className="service-item group glass glass-grid-card rounded-3xl p-4 sm:p-5 md:px-7 md:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 no-underline overflow-hidden"
             >
-              <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-5">
+              <div className="card-spotlight" />
+
+              <div className="relative z-[1] flex flex-col md:flex-row md:items-center gap-3 md:gap-5">
                 <span className="glass-chip w-fit px-3 py-1 rounded-full text-xs font-mono font-bold text-gray-300">
                   {svc.num}
                 </span>
@@ -44,7 +88,7 @@ export default function Services() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between md:justify-end gap-4">
+              <div className="relative z-[1] flex items-center justify-between md:justify-end gap-4">
                 <div className="flex flex-col md:items-end">
                   <span className="text-[11px] uppercase tracking-wider text-gray-400">
                     {svc.priceType}

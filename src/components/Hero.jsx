@@ -1,224 +1,509 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import gsap from 'gsap';
 import VenomButton from './VenomButton';
 
-export default function Hero() {
-  const containerRef = useRef(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0 });
+const SHARD_POLYS_DESKTOP = [
+  [
+    [0, 0],
+    [0.22, 0],
+    [0.48, 0.62],
+    [0.385, 0.72],
+    [0.34, 1],
+    [0, 1],
+  ],
+  [
+    [0.22, 0],
+    [0.515, 0],
+    [0.716, 0.49],
+    [0.48, 0.62],
+  ],
+  [
+    [0.515, 0],
+    [0.84, 0],
+    [0.716, 0.49],
+  ],
+  [
+    [0.84, 0],
+    [1, 0],
+    [1, 1],
+    [0.865, 1],
+    [0.716, 0.49],
+  ],
+  [
+    [0.385, 0.72],
+    [0.48, 0.62],
+    [0.716, 0.49],
+    [0.865, 1],
+    [0.34, 1],
+  ],
+];
 
+function buildRoundedShape(pts, W, H, inset, radius) {
+  // Convert normalized [0..1] to centered world coords [-W/2..W/2, -H/2..H/2]
+  const world = pts.map(([nx, ny]) => [
+    (nx - 0.5) * W,
+    (0.5 - ny) * H,
+  ]);
+
+  // Compute centroid for slight inset gap
+  let cx = 0;
+  let cy = 0;
+  for (const [x, y] of world) {
+    cx += x;
+    cy += y;
+  }
+  cx /= world.length;
+  cy /= world.length;
+
+  const insetPts = world.map(([x, y]) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const shrink = Math.min(inset, len * 0.15);
+    return [x - (dx / len) * shrink, y - (dy / len) * shrink];
+  });
+
+  const shape = new THREE.Shape();
+  const n = insetPts.length;
+  for (let i = 0; i < n; i++) {
+    const prev = insetPts[(i - 1 + n) % n];
+    const curr = insetPts[i];
+    const next = insetPts[(i + 1) % n];
+
+    const v1x = prev[0] - curr[0];
+    const v1y = prev[1] - curr[1];
+    const l1 = Math.hypot(v1x, v1y) || 1;
+
+    const v2x = next[0] - curr[0];
+    const v2y = next[1] - curr[1];
+    const l2 = Math.hypot(v2x, v2y) || 1;
+
+    const r = Math.min(radius, l1 * 0.35, l2 * 0.35);
+    const p1x = curr[0] + (v1x / l1) * r;
+    const p1y = curr[1] + (v1y / l1) * r;
+    const p2x = curr[0] + (v2x / l2) * r;
+    const p2y = curr[1] + (v2y / l2) * r;
+
+    if (i === 0) shape.moveTo(p1x, p1y);
+    else shape.lineTo(p1x, p1y);
+    shape.quadraticCurveTo(curr[0], curr[1], p2x, p2y);
+  }
+  shape.closePath();
+  return { shape, cx, cy };
+}
+
+export default function Hero({ ready = true }) {
+  const sectionRef = useRef(null);
+  const canvasHostRef = useRef(null);
+  const copyRef = useRef(null);
+
+  // GSAP Blur-Slide Reveal on Hero Copy
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const copyEl = copyRef.current;
+    if (!copyEl) return;
+    const targets = copyEl.querySelectorAll('[data-hero-reveal]');
+    gsap.set(targets, { opacity: 0, y: 20, filter: 'blur(12px)' });
 
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
+    if (!ready) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            targets.forEach((el, idx) => {
+              el.setAttribute('data-reveal-visible', 'true');
+              gsap.to(el, {
+                opacity: 1,
+                y: 0,
+                filter: 'blur(0px)',
+                duration: 0.8,
+                delay: Math.min((idx % 5) * 0.055, 0.22),
+                ease: 'power3.out',
+                overwrite: true,
+              });
+            });
+          } else {
+            targets.forEach((el) => {
+              el.setAttribute('data-reveal-visible', 'false');
+              gsap.to(el, {
+                opacity: 0,
+                y: 20,
+                filter: 'blur(12px)',
+                duration: 0.65,
+                delay: 0,
+                ease: 'power3.out',
+                overwrite: true,
+              });
+            });
+          }
+        });
+      },
+      { threshold: 0, rootMargin: '-4% 0px -4% 0px' }
+    );
+
+    observer.observe(copyEl);
+    return () => observer.disconnect();
+  }, [ready]);
+
+  // Three.js 5-Shard Extruded Glass Fracture + Drag + Scroll Explosion
+  useEffect(() => {
+    const section = sectionRef.current;
+    const host = canvasHostRef.current;
+    if (!section || !host) return;
+
+    let width = host.clientWidth || window.innerWidth;
+    let height = host.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.z = 5.4;
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
+    camera.position.z = 10;
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.domElement.setAttribute('data-engine', 'three.js r169');
     renderer.domElement.className = 'w-full h-full block';
-    container.appendChild(renderer.domElement);
+    host.appendChild(renderer.domElement);
 
-    // Smoky red atmospheric backdrop plane
-    const smokeGeo = new THREE.PlaneGeometry(14, 9);
-    const smokeMat = new THREE.ShaderMaterial({
-      transparent: true,
-      uniforms: {
-        uTime: { value: 0 },
-        uMouse: { value: new THREE.Vector2(0.5, 0.5) },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform vec2 uMouse;
-        varying vec2 vUv;
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(3, 5, 8);
+    scene.add(dirLight);
 
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }
-        float noise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-            u.y
-          );
-        }
+    const cursorLight = new THREE.PointLight(0xff2a3b, 0, 8);
+    cursorLight.position.set(0, 0, 2.5);
+    scene.add(cursorLight);
 
-        void main() {
-          vec2 uv = vUv;
-          float n1 = noise(uv * 3.5 + vec2(uTime * 0.12, -uTime * 0.08));
-          float n2 = noise(uv * 6.5 - vec2(uTime * 0.1, uTime * 0.12));
-          float smoke = (n1 * 0.6 + n2 * 0.4);
-          float dist = distance(uv, vec2(0.68, 0.46) + (uMouse - 0.5) * 0.08);
-          float glow = smoothstep(0.72, 0.05, dist);
-          vec3 col = vec3(0.75, 0.07, 0.14) * glow * (0.45 + smoke * 0.75);
-          gl_FragColor = vec4(col, glow * 0.55);
-        }
-      `,
-    });
-    const smokeMesh = new THREE.Mesh(smokeGeo, smokeMat);
-    smokeMesh.position.z = -1.6;
-    scene.add(smokeMesh);
-
-    // Portrait texture fractured into 4 angled glass shards
-    const loader = new THREE.TextureLoader();
-    const shards = [];
     const shardGroup = new THREE.Group();
-    shardGroup.position.x = width >= 768 ? 1.15 : 0.2;
     scene.add(shardGroup);
 
-    const shardConfigs = [
-      { w: 1.55, h: 2.35, x: -0.78, y: 0.72, z: 0.12, rz: -0.03, u: [0, 0.5], v: [0.45, 1] },
-      { w: 1.65, h: 2.45, x: 0.78, y: 0.65, z: -0.1, rz: 0.025, u: [0.48, 1], v: [0.42, 1] },
-      { w: 1.6, h: 2.25, x: -0.72, y: -0.82, z: -0.06, rz: 0.02, u: [0, 0.52], v: [0, 0.48] },
-      { w: 1.7, h: 2.3, x: 0.82, y: -0.78, z: 0.18, rz: -0.025, u: [0.46, 1], v: [0, 0.5] },
-    ];
+    const texLoader = new THREE.TextureLoader();
+    const redBgTex = texLoader.load('/assets/hero-red-bg.jpg');
+    redBgTex.colorSpace = THREE.SRGBColorSpace;
+    const profileTex = texLoader.load('/media/profile.webp');
+    profileTex.colorSpace = THREE.SRGBColorSpace;
 
-    loader.load('/media/profile.webp', (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      shardConfigs.forEach((cfg) => {
-        const geo = new THREE.PlaneGeometry(cfg.w, cfg.h);
-        const uvAttr = geo.attributes.uv;
-        uvAttr.setXY(0, cfg.u[0], cfg.v[1]);
-        uvAttr.setXY(1, cfg.u[1], cfg.v[1]);
-        uvAttr.setXY(2, cfg.u[0], cfg.v[0]);
-        uvAttr.setXY(3, cfg.u[1], cfg.v[0]);
-        uvAttr.needsUpdate = true;
+    // World dimensions visible at z=0 for FOV 35, camZ=10
+    const getWorldSize = (w, h) => {
+      const vH = 2 * Math.tan(THREE.MathUtils.degToRad(35 / 2)) * 10;
+      const vW = vH * (w / h);
+      return { W: vW * 0.9, H: vH * 0.84 };
+    };
 
-        const mat = new THREE.MeshBasicMaterial({
-          map: tex,
-          transparent: true,
-          opacity: 0.92,
+    let { W, H } = getWorldSize(width, height);
+
+    const shards = [];
+    const buildShards = () => {
+      // Clear previous
+      while (shardGroup.children.length > 0) {
+        const c = shardGroup.children[0];
+        shardGroup.remove(c);
+      }
+      shards.length = 0;
+
+      const isMobile = width < 768;
+      const polys = isMobile
+        ? SHARD_POLYS_DESKTOP.map((p) => p.map(([x, y]) => [y, x]))
+        : SHARD_POLYS_DESKTOP;
+
+      const minDim = Math.min(W, H);
+      const inset = minDim * 0.012;
+      const radius = minDim * 0.035;
+      const depth = minDim * 0.045;
+
+      polys.forEach((poly, idx) => {
+        const { shape, cx, cy } = buildRoundedShape(poly, W, H, inset, radius);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth,
+          bevelEnabled: true,
+          bevelThickness: depth * 0.35,
+          bevelSize: depth * 0.3,
+          bevelSegments: 3,
         });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(cfg.x, cfg.y, cfg.z);
-        mesh.rotation.z = cfg.rz;
 
-        // Subtle crimson glass border
-        const edges = new THREE.EdgesGeometry(geo);
+        // Map UVs to [0..1] across full shard frame
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          uv.setXY(i, px / W + 0.5, py / H + 0.5);
+        }
+        uv.needsUpdate = true;
+
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color('#14141b'),
+          map: idx === 3 || idx === 1 ? profileTex : null,
+          roughness: 0.36,
+          metalness: 0.1,
+          clearcoat: 0.7,
+          clearcoatRoughness: 0.12,
+          iridescence: 0.55,
+          iridescenceIOR: 1.6,
+          emissive: new THREE.Color('#ffffff'),
+          emissiveMap: redBgTex,
+          emissiveIntensity: 0.82,
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        const edges = new THREE.EdgesGeometry(geo, 25);
         const line = new THREE.LineSegments(
           edges,
-          new THREE.LineBasicMaterial({ color: 0xff2a3b, transparent: true, opacity: 0.28 })
+          new THREE.LineBasicMaterial({ color: 0x8b1118, transparent: true, opacity: 0.28 })
         );
         mesh.add(line);
 
+        const dirLen = Math.hypot(cx, cy) || 1;
+        const dir = new THREE.Vector3(cx / dirLen, cy / dirLen, 0.25 + idx * 0.08);
+        const spin = new THREE.Vector3(
+          (idx % 2 === 0 ? 1 : -1) * 0.45,
+          (idx % 3 === 0 ? -1 : 1) * 0.6,
+          (idx % 2 === 0 ? -1 : 1) * 0.35
+        );
+
         shardGroup.add(mesh);
-        shards.push({ mesh, baseX: cfg.x, baseY: cfg.y, baseZ: cfg.z });
-      });
-    });
-
-    const target = { x: 0, y: 0 };
-    const current = { x: 0, y: 0 };
-
-    const handleMouseMove = (e) => {
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;
-      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-      target.x = nx;
-      target.y = ny;
-      smokeMat.uniforms.uMouse.value.set(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
-      setTilt({
-        rx: ny * 3.5,
-        ry: nx * 4.5,
-        tx: nx * 10,
-        ty: -ny * 8,
+        shards.push({
+          mesh,
+          mat,
+          idx,
+          dir,
+          spin,
+          lift: 0,
+          dragOffset: new THREE.Vector2(0, 0),
+          dragVel: new THREE.Vector2(0, 0),
+        });
       });
     };
 
-    const handleResize = () => {
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
-      camera.aspect = w / h;
+    buildShards();
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2(0, 0);
+    const groupRotTarget = { x: 0, y: 0 };
+    const groupRot = { x: 0, y: 0 };
+    let hoveredIdx = -1;
+    let draggedShard = null;
+    const dragStartWorld = new THREE.Vector3();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const hitPoint = new THREE.Vector3();
+
+    const updateNDC = (clientX, clientY) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    const onPointerMove = (e) => {
+      updateNDC(e.clientX, e.clientY);
+      groupRotTarget.x = -pointerNDC.y * 5.5;
+      groupRotTarget.y = pointerNDC.x * 7;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      if (draggedShard) {
+        if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+          const maxOff = Math.min(W, H) * 0.12;
+          const dx = THREE.MathUtils.clamp(hitPoint.x - dragStartWorld.x, -maxOff, maxOff);
+          const dy = THREE.MathUtils.clamp(hitPoint.y - dragStartWorld.y, -maxOff, maxOff);
+          draggedShard.dragOffset.set(dx, dy);
+        }
+        return;
+      }
+
+      const hits = raycaster.intersectObjects(
+        shards.map((s) => s.mesh),
+        false
+      );
+      if (hits.length > 0) {
+        hoveredIdx = shards.findIndex((s) => s.mesh === hits[0].object);
+        cursorLight.position.set(hits[0].point.x, hits[0].point.y, 2.2);
+      } else {
+        hoveredIdx = -1;
+      }
+    };
+
+    const onPointerDown = (e) => {
+      updateNDC(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(
+        shards.map((s) => s.mesh),
+        false
+      );
+      if (hits.length > 0) {
+        const idx = shards.findIndex((s) => s.mesh === hits[0].object);
+        if (idx !== -1) {
+          draggedShard = shards[idx];
+          document.body.classList.add('shard-dragging');
+          if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+            dragStartWorld.copy(hitPoint).sub(
+              new THREE.Vector3(draggedShard.dragOffset.x, draggedShard.dragOffset.y, 0)
+            );
+          }
+        }
+      }
+    };
+
+    const onPointerUp = () => {
+      if (draggedShard) {
+        draggedShard = null;
+        document.body.classList.remove('shard-dragging');
+      }
+    };
+
+    const onResize = () => {
+      width = host.clientWidth || window.innerWidth;
+      height = host.clientHeight || window.innerHeight;
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      shardGroup.position.x = w >= 768 ? 1.15 : 0.2;
+      renderer.setSize(width, height);
+      const sz = getWorldSize(width, height);
+      W = sz.W;
+      H = sz.H;
+      buildShards();
     };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('resize', onResize);
 
     let animId = 0;
+    let lastTime = performance.now();
     const clock = new THREE.Clock();
 
-    const animate = () => {
+    const animate = (now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
       const t = clock.getElapsedTime();
-      smokeMat.uniforms.uTime.value = t;
 
-      current.x += (target.x - current.x) * 0.06;
-      current.y += (target.y - current.y) * 0.06;
+      // Scroll exit explosion progress
+      const rect = section.getBoundingClientRect();
+      const rawScroll = THREE.MathUtils.clamp(-rect.top / (rect.height * 0.8), 0, 1);
+      const ae = rawScroll * rawScroll * (3 - 2 * rawScroll);
 
-      shardGroup.rotation.y = current.x * 0.16;
-      shardGroup.rotation.x = -current.y * 0.12;
+      // Smooth group tilt
+      const tiltLerp = 1 - Math.exp(-5 * dt);
+      groupRot.x += (groupRotTarget.x - groupRot.x) * tiltLerp;
+      groupRot.y += (groupRotTarget.y - groupRot.y) * tiltLerp;
 
-      shards.forEach((s, idx) => {
-        s.mesh.position.y = s.baseY + Math.sin(t * 0.9 + idx * 1.4) * 0.05;
-        s.mesh.position.z = s.baseZ + Math.cos(t * 0.7 + idx) * 0.04;
+      shardGroup.rotation.x = THREE.MathUtils.degToRad(groupRot.x);
+      shardGroup.rotation.y = THREE.MathUtils.degToRad(groupRot.y);
+
+      // Matching 3D perspective tilt + scroll exit on copy overlay
+      if (copyRef.current) {
+        copyRef.current.style.transform = `perspective(1400px) rotateX(${-groupRot.x}deg) rotateY(${groupRot.y}deg) translate3d(${-ae * 140}px, ${-ae * 60}px, ${ae * 80}px)`;
+        copyRef.current.style.opacity = `${Math.max(0, 1 - ae * 1.2)}`;
+      }
+
+      // Cursor point light intensity
+      const targetLight = hoveredIdx !== -1 ? 1.4 : 0;
+      cursorLight.intensity += (targetLight - cursorLight.intensity) * (1 - Math.exp(-8 * dt));
+
+      const maxSpan = Math.max(W, H);
+      const liftLerp = 1 - Math.exp(-7 * dt);
+
+      shards.forEach((s) => {
+        const isHovered = s.idx === hoveredIdx;
+        s.lift += ((isHovered ? 1 : 0) - s.lift) * liftLerp;
+
+        // Spring back drag offset when not dragging
+        if (draggedShard !== s) {
+          const ax = -85 * s.dragOffset.x - 14 * s.dragVel.x;
+          const ay = -85 * s.dragOffset.y - 14 * s.dragVel.y;
+          s.dragVel.x += ax * dt;
+          s.dragVel.y += ay * dt;
+          s.dragOffset.x += s.dragVel.x * dt;
+          s.dragOffset.y += s.dragVel.y * dt;
+        }
+
+        const floatZ = Math.sin(t * 0.8 + s.idx * 1.37) * 0.03;
+        const explode = ae * maxSpan * 0.9;
+
+        s.mesh.position.set(
+          s.dragOffset.x + s.dir.x * explode,
+          s.dragOffset.y + s.dir.y * explode,
+          floatZ + s.lift * 0.35 + s.dir.z * explode
+        );
+
+        s.mesh.rotation.set(
+          s.spin.x * ae - s.dragOffset.y * 0.08,
+          s.spin.y * ae + s.dragOffset.x * 0.08,
+          s.spin.z * ae
+        );
+
+        s.mat.emissiveIntensity = (0.82 + s.lift * 0.14) * (1 - ae * 0.5);
       });
 
       renderer.render(scene, camera);
       animId = requestAnimationFrame(animate);
     };
-    animate();
+
+    animId = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('resize', handleResize);
+      document.body.classList.remove('shard-dragging');
+      window.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('resize', onResize);
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      if (renderer.domElement.parentNode === host) {
+        host.removeChild(renderer.domElement);
       }
     };
   }, []);
 
   return (
-    <section className="relative w-full h-[100svh] min-h-[640px] overflow-hidden flex items-center">
-      {/* 3D Mosaic Portrait & Smoke Canvas */}
-      <div
-        ref={containerRef}
-        className="absolute inset-0 z-0 transition-transform duration-200 ease-out"
-        style={{
-          transform: `perspective(1400px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translate3d(${tilt.tx}px, ${tilt.ty}px, 0)`,
-        }}
-      />
+    <section
+      id="hero"
+      ref={sectionRef}
+      className="relative w-full h-[100svh] min-h-[640px] overflow-hidden flex items-center"
+    >
+      {/* 5-Shard Extruded WebGL Canvas */}
+      <div ref={canvasHostRef} className="absolute inset-0 z-0" />
 
       {/* Dark readability gradients */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#07070a] via-[#07070a]/75 to-transparent z-[1] pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#07070a] via-transparent to-[#07070a]/45 z-[1] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#07070a]/90 via-[#07070a]/45 to-transparent z-[1] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#07070a] via-transparent to-[#07070a]/35 z-[1] pointer-events-none" />
 
       {/* Left-aligned Hero Copy */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 md:px-12 pt-16">
-        <div className="max-w-[min(44rem,92%)]">
-          <p className="text-[#ff2a3b] text-xs sm:text-sm font-bold uppercase tracking-[0.25em] mb-3 md:mb-4">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 md:px-12 pt-16 pointer-events-none">
+        <div
+          ref={copyRef}
+          data-hero-copy
+          className="max-w-[min(44rem,92%)] pointer-events-auto will-change-transform"
+        >
+          <span
+            data-hero-reveal
+            className="block text-[#ff2a3b] text-xs sm:text-sm font-bold uppercase tracking-[0.25em] mb-3 md:mb-4"
+          >
             CS ENGINEER • INDEPENDENT DEVELOPER
-          </p>
+          </span>
 
-          <h1 className="text-white text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-black tracking-tight leading-[0.88] uppercase mb-4 md:mb-5">
+          <h1
+            data-hero-reveal
+            className="text-white text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-black tracking-tight leading-[0.88] uppercase mb-4 md:mb-5"
+          >
             ASWIN
           </h1>
 
-          <p className="text-base sm:text-xl md:text-2xl uppercase tracking-wider font-extrabold text-white mb-3 md:mb-4">
+          <p
+            data-hero-reveal
+            className="text-base sm:text-xl md:text-2xl uppercase tracking-wider font-extrabold text-white mb-3 md:mb-4"
+          >
             FULL-STACK DEVELOPER <span className="text-[#ff2a3b] mx-1">/</span> AI BUILDER
           </p>
 
-          <p className="text-gray-300 text-sm sm:text-base md:text-lg max-w-xl mb-8 leading-relaxed">
+          <p
+            data-hero-reveal
+            className="text-gray-300 text-sm sm:text-base md:text-lg max-w-xl mb-8 leading-relaxed"
+          >
             Building intelligent software that solves real problems.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+          <div data-hero-reveal className="flex flex-wrap items-center gap-4 sm:gap-5">
             <VenomButton href="#projects" width={210} height={60}>
               Explore My Work
             </VenomButton>

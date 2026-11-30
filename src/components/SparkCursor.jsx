@@ -32,18 +32,25 @@ export default function SparkCursor() {
       if (sparks.length > 60) sparks.splice(0, sparks.length - 60);
     };
 
-    const handleClick = (e) => {
+    const handlePointerDown = (e) => {
+      if (
+        e.target.closest(
+          'a, button, input, textarea, select, [role="button"], .glass, [data-no-ripple]'
+        )
+      ) {
+        return;
+      }
       const ripple = document.createElement('span');
       ripple.className = 'pf-ripple';
       ripple.style.left = `${e.clientX}px`;
       ripple.style.top = `${e.clientY}px`;
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
       document.body.appendChild(ripple);
-      setTimeout(() => ripple.remove(), 680);
     };
 
     window.addEventListener('resize', handleResize);
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('click', handleClick, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
@@ -69,7 +76,7 @@ export default function SparkCursor() {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('click', handleClick);
+      window.removeEventListener('pointerdown', handlePointerDown);
     };
   }, []);
 

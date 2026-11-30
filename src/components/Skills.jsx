@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { TECHNICAL_SKILLS, TECH_STACK } from '../data/portfolioData';
 
 function TechIcon({ name, color }) {
@@ -77,14 +79,47 @@ function TechIcon({ name, color }) {
 }
 
 export default function Skills() {
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 80%',
+          toggleActions: 'play none none reverse',
+        },
+      });
+
+      tl.from('.skills-heading', { y: 20, opacity: 0, duration: 0.5, ease: 'power3.out' }).from(
+        '.matrix-item',
+        {
+          y: 25,
+          x: -10,
+          opacity: 0,
+          duration: 0.4,
+          stagger: 0.04,
+          ease: 'back.out(1.4)',
+        },
+        '-=0.2'
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <section
       id="skills"
+      ref={sectionRef}
       className="relative z-10 py-28 px-6 md:px-12 lg:px-20 border-t border-white/5"
     >
       <div className="max-w-7xl mx-auto">
         {/* Technical Skills */}
-        <div className="mb-12">
+        <div className="skills-heading mb-12">
           <p className="text-[#a31515] text-xs sm:text-sm font-bold uppercase tracking-[0.22em] mb-2">
             What I Work With
           </p>
@@ -99,7 +134,7 @@ export default function Skills() {
             {TECHNICAL_SKILLS.map((skill) => (
               <div
                 key={skill.title}
-                className="glass glass-grid-card rounded-3xl p-6 md:p-7 flex items-center justify-between gap-4"
+                className="matrix-item glass glass-grid-card rounded-3xl p-6 md:p-7 flex items-center justify-between gap-4"
               >
                 <div>
                   <h3 className="text-lg md:text-xl font-bold text-white mb-1">{skill.title}</h3>
@@ -133,7 +168,7 @@ export default function Skills() {
             {TECH_STACK.map((item) => (
               <div
                 key={item.name}
-                className="group glass glass-grid-card w-[132px] h-[190px] md:w-[148px] md:h-[216px] xl:w-[152px] xl:h-[224px] rounded-3xl flex flex-col items-center justify-center gap-5 p-4"
+                className="matrix-item group glass glass-grid-card w-[132px] h-[190px] md:w-[148px] md:h-[216px] xl:w-[152px] xl:h-[224px] rounded-3xl flex flex-col items-center justify-center gap-5 p-4"
               >
                 <div
                   className="transition-transform duration-300 group-hover:scale-110"
