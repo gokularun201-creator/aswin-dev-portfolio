@@ -182,7 +182,7 @@ export default function Hero({ ready = true }) {
     const texLoader = new THREE.TextureLoader();
     const redBgTex = texLoader.load('/assets/hero-red-bg.jpg');
     redBgTex.colorSpace = THREE.SRGBColorSpace;
-    const profileTex = texLoader.load('/media/profile.webp');
+    const profileTex = texLoader.load('/media/profile.jpg');
     profileTex.colorSpace = THREE.SRGBColorSpace;
 
     // World dimensions visible at z=0 for FOV 35, camZ=10
@@ -223,28 +223,31 @@ export default function Hero({ ready = true }) {
           bevelSegments: 3,
         });
 
-        // Map UVs to [0..1] across full shard frame
+        // Map UVs so the portrait is framed on the right half of the shards
         const pos = geo.attributes.position;
         const uv = geo.attributes.uv;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i);
           const py = pos.getY(i);
-          uv.setXY(i, px / W + 0.5, py / H + 0.5);
+          const u = (px / W + 0.5 - 0.32) / 0.68;
+          const v = py / H + 0.5;
+          uv.setXY(i, THREE.MathUtils.clamp(u, 0, 1), THREE.MathUtils.clamp(v, 0, 1));
         }
         uv.needsUpdate = true;
 
+        const isPortraitShard = idx === 1 || idx === 2 || idx === 3 || idx === 4;
         const mat = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color('#14141b'),
-          map: idx === 3 || idx === 1 ? profileTex : null,
-          roughness: 0.36,
-          metalness: 0.1,
-          clearcoat: 0.7,
+          color: new THREE.Color(isPortraitShard ? '#ffffff' : '#14141b'),
+          map: isPortraitShard ? profileTex : redBgTex,
+          roughness: 0.34,
+          metalness: 0.08,
+          clearcoat: 0.75,
           clearcoatRoughness: 0.12,
-          iridescence: 0.55,
-          iridescenceIOR: 1.6,
+          iridescence: 0.5,
+          iridescenceIOR: 1.55,
           emissive: new THREE.Color('#ffffff'),
-          emissiveMap: redBgTex,
-          emissiveIntensity: 0.82,
+          emissiveMap: isPortraitShard ? profileTex : redBgTex,
+          emissiveIntensity: isPortraitShard ? 0.72 : 0.78,
         });
 
         const mesh = new THREE.Mesh(geo, mat);

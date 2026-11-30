@@ -57,7 +57,7 @@ export default function Preloader({ onComplete }) {
     document.fonts?.ready.then(() => bump(55));
     const img1 = new Image();
     img1.onload = img1.onerror = () => bump(75);
-    img1.src = '/media/profile.webp';
+    img1.src = '/media/profile.jpg';
 
     const img2 = new Image();
     img2.onload = img2.onerror = () => bump(90);

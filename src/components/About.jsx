@@ -229,8 +229,8 @@ export default function About() {
 
                 <div className="relative rounded-xl overflow-hidden aspect-[4/5] bg-[#0b0b0f]">
                   <img
-                    src="/media/profile.webp"
-                    alt="Portrait of Aswin in a navy suit"
+                    src="/media/profile.jpg"
+                    alt="Portrait in dark crimson studio lighting"
                     draggable={false}
                     className="w-full h-full object-cover object-top select-none"
                   />
