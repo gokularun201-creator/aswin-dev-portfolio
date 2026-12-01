@@ -20,12 +20,16 @@ export default function App() {
   const [heroReady, setHeroReady] = useState(false);
 
   return (
-    <div className="relative min-h-screen bg-[#07070a] text-gray-100">
+    <div className="relative isolate min-h-screen text-gray-100 flex flex-col font-sans bg-[#07070a]">
+      <div className="ambient" aria-hidden="true">
+        <i className="o1" />
+        <i className="o3" />
+      </div>
       <Preloader onComplete={() => setHeroReady(true)} />
       <ParticleField />
       <SparkCursor />
       <Navbar />
-      <main>
+      <main className="flex-1">
         <Hero ready={heroReady} />
         <Stats />
         <Projects />

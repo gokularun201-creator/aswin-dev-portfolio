@@ -8,7 +8,6 @@ export default function About() {
   const swingRef = useRef(null);
   const shadowRef = useRef(null);
 
-  // GSAP ScrollTrigger Timeline
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -46,7 +45,6 @@ export default function About() {
     return () => ctx.revert();
   }, []);
 
-  // Hanging Frame Damped Spring Physics + Pointer Hover Wake + Secondary Y-Twist
   useEffect(() => {
     const rig = rigRef.current;
     const swing = swingRef.current;
@@ -76,7 +74,6 @@ export default function About() {
         return;
       }
 
-      // Hover wake impulse
       const rect = rig.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
@@ -156,7 +153,7 @@ export default function About() {
           <p className="text-[#a31515] text-xs sm:text-sm font-bold uppercase tracking-[0.22em] mb-2">
             Engineer · Developer · Builder
           </p>
-          <h2 className="about-heading text-3xl sm:text-5xl md:text-6xl font-black text-white uppercase tracking-tight">
+          <h2 className="about-heading text-5xl sm:text-6xl md:text-8xl font-black text-white uppercase tracking-tight">
             ABOUT ME.
           </h2>
           <div className="w-24 h-1.5 bg-[#a31515] rounded-full mt-4 mb-10" />
@@ -173,16 +170,16 @@ export default function About() {
                 front ends.
               </p>
 
-              <div className="pt-2 space-y-5">
+              <div className="pt-2 space-y-6">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400 mb-3">
+                  <h3 className="text-xs md:text-base font-bold uppercase tracking-wider text-gray-500 mb-3 md:mb-4">
                     Technologies
                   </h3>
-                  <div className="flex flex-wrap gap-2.5">
+                  <div className="flex flex-wrap gap-2.5 md:gap-3">
                     {ABOUT_TECHNOLOGIES.map((tech) => (
                       <span
                         key={tech}
-                        className="about-pill glass-chip px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium"
+                        className="about-pill glass-chip px-4 py-1.5 md:px-5 md:py-2.5 rounded-full text-sm md:text-lg font-bold"
                       >
                         {tech}
                       </span>
@@ -191,14 +188,14 @@ export default function About() {
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-gray-400 mb-3">
+                  <h3 className="text-xs md:text-base font-bold uppercase tracking-wider text-gray-500 mb-3 md:mb-4">
                     Areas of Focus
                   </h3>
-                  <div className="flex flex-wrap gap-2.5">
+                  <div className="flex flex-wrap gap-2.5 md:gap-3">
                     {ABOUT_FOCUS_AREAS.map((area) => (
                       <span
                         key={area}
-                        className="about-pill text-red-300 ring-1 ring-red-500/30 bg-[#a31515]/10 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium"
+                        className="about-pill text-red-300 ring-1 ring-red-500/30 bg-[#a31515]/10 px-3.5 py-1.5 md:px-4 md:py-2 rounded-full text-xs md:text-base font-semibold"
                       >
                         {area}
                       </span>
@@ -212,14 +209,14 @@ export default function About() {
 
         {/* Right Column: Interactive Hanging Photo Frame */}
         <div className="about-frame-wrap lg:col-span-5 lg:sticky lg:top-28 flex justify-center">
-          <div ref={rigRef} className="hang-rig w-full max-w-[340px]">
+          <div ref={rigRef} className="hang-rig w-[18rem] sm:w-[20rem] md:w-[26rem]">
             <div className="hang-nail" />
             <div ref={shadowRef} className="hang-shadow" />
 
             <div ref={swingRef} className="hang-swing" title="Drag to swing">
               <svg className="hang-strings" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
-                <line x1="50" y1="0" x2="12" y2="100" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
-                <line x1="50" y1="0" x2="88" y2="100" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" />
+                <line x1="50" y1="0" x2="12" y2="100" stroke="rgba(255,255,255,0.38)" strokeWidth="1.2" />
+                <line x1="50" y1="0" x2="88" y2="100" stroke="rgba(255,255,255,0.38)" strokeWidth="1.2" />
               </svg>
 
               <div className="hang-frame w-full">
@@ -227,7 +224,7 @@ export default function About() {
                 <div className="hang-ring-r" />
                 <div className="hang-glare" />
 
-                <div className="relative rounded-xl overflow-hidden aspect-[4/5] bg-[#0b0b0f]">
+                <div className="relative rounded-xl overflow-hidden aspect-[4/5] bg-[#0b0b0f] ring-1 ring-white/15">
                   <img
                     src="/media/profile.jpg"
                     alt="Portrait in dark crimson studio lighting"
@@ -235,10 +232,12 @@ export default function About() {
                     className="w-full h-full object-cover object-top select-none"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <p className="text-white text-lg font-bold leading-tight">Aswin</p>
-                    <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#ff2a3b]">
-                      Independent Developer
+                  <div className="absolute bottom-5 left-4 right-4 text-center">
+                    <p className="text-white text-xl md:text-2xl font-black uppercase tracking-wider leading-tight">
+                      ASWIN
+                    </p>
+                    <p className="text-xs font-mono uppercase tracking-[0.22em] text-red-400 mt-1">
+                      INDEPENDENT DEVELOPER
                     </p>
                   </div>
                 </div>

@@ -8,7 +8,7 @@ export default function Footer() {
             <span className="text-red-600 drop-shadow-[0_0_10px_rgba(220,38,38,0.8)]">A</span>
             <span>SWIN.</span>
           </a>
-          <p className="text-xs font-mono tracking-widest uppercase text-gray-400">
+          <p className="text-[11px] font-mono tracking-widest uppercase text-gray-400">
             Full-Stack &amp; AI Developer
           </p>
         </div>
@@ -19,7 +19,7 @@ export default function Footer() {
             href="https://github.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-chip px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider"
+            className="glass-chip px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider hover:scale-105 transition-transform"
           >
             GitHub
           </a>
@@ -27,7 +27,7 @@ export default function Footer() {
             href="https://linkedin.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-chip px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider"
+            className="glass-chip px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider hover:scale-105 transition-transform"
           >
             LinkedIn
           </a>
@@ -35,24 +35,26 @@ export default function Footer() {
 
         {/* Right */}
         <div className="flex flex-col items-center md:items-end gap-3">
-          <div className="flex flex-wrap justify-center gap-5 text-xs uppercase tracking-wider text-gray-400 font-semibold">
-            <a href="#about" className="hover:text-white transition-colors">
+          <div className="flex flex-wrap justify-center gap-5 text-xs uppercase tracking-widest font-bold text-gray-400">
+            <a href="#about" className="hover:text-red-500 transition-colors">
               About
             </a>
-            <a href="#skills" className="hover:text-white transition-colors">
+            <a href="#skills" className="hover:text-red-500 transition-colors">
               Skills
             </a>
-            <a href="#projects" className="hover:text-white transition-colors">
+            <a href="#projects" className="hover:text-red-500 transition-colors">
               Projects
             </a>
-            <a href="#services" className="hover:text-white transition-colors">
+            <a href="#services" className="hover:text-red-500 transition-colors">
               Services
             </a>
-            <a href="#contact" className="hover:text-white transition-colors">
+            <a href="#contact" className="hover:text-red-500 transition-colors">
               Contact
             </a>
           </div>
-          <p className="text-xs text-gray-500">© 2026 Aswin. All rights reserved.</p>
+          <p className="text-[11px] font-mono uppercase tracking-wider text-gray-500">
+            © 2026 Aswin. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>

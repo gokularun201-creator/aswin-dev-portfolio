@@ -166,11 +166,15 @@ export default function Hero({ ready = true }) {
     renderer.domElement.className = 'w-full h-full block';
     host.appendChild(renderer.domElement);
 
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    dirLight.position.set(3, 5, 8);
+    // Lighting with strong specular rim & crimson edge glow
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    dirLight.position.set(2.5, 5, 8);
     scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0xff2a3b, 1.35);
+    rimLight.position.set(-4, -2, 4);
+    scene.add(rimLight);
 
     const cursorLight = new THREE.PointLight(0xff2a3b, 0, 8);
     cursorLight.position.set(0, 0, 2.5);
@@ -263,7 +267,7 @@ export default function Hero({ ready = true }) {
         const edges = new THREE.EdgesGeometry(geo, 25);
         const line = new THREE.LineSegments(
           edges,
-          new THREE.LineBasicMaterial({ color: 0x8b1118, transparent: true, opacity: 0.28 })
+          new THREE.LineBasicMaterial({ color: 0xff5a6a, transparent: true, opacity: 0.35 })
         );
         mesh.add(line);
 
@@ -482,16 +486,15 @@ export default function Hero({ ready = true }) {
       {/* 5-Shard Extruded WebGL Canvas */}
       <div ref={canvasHostRef} className="absolute inset-0 z-0" />
 
-      {/* Dark readability gradients */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#07070a]/90 via-[#07070a]/45 to-transparent z-[1] pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#07070a] via-transparent to-[#07070a]/35 z-[1] pointer-events-none" />
+      {/* Mobile-only bottom readability gradient */}
+      <div className="md:hidden absolute inset-0 bg-gradient-to-t from-[#07070a]/90 via-transparent to-transparent z-[1] pointer-events-none" />
 
       {/* Left-aligned Hero Copy */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 md:px-12 pt-16 pointer-events-none">
+      <div className="relative z-10 w-full max-w-7xl mx-auto pt-16 pointer-events-none">
         <div
           ref={copyRef}
           data-hero-copy
-          className="max-w-[min(44rem,92%)] pointer-events-auto will-change-transform"
+          className="pl-[6%] max-w-[min(44rem,92%)] pointer-events-auto will-change-transform"
         >
           <span
             data-hero-reveal
@@ -522,7 +525,7 @@ export default function Hero({ ready = true }) {
           </p>
 
           <div data-hero-reveal className="flex flex-wrap items-center gap-4 sm:gap-5">
-            <VenomButton href="#projects" width={210} height={60}>
+            <VenomButton href="#projects" width={210} height={56}>
               Explore My Work
             </VenomButton>
 

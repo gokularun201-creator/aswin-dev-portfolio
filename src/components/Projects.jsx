@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { ChevronLeft, ChevronRight, X, ArrowUpRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 
 const RAIL_POINTS = [
@@ -17,9 +17,9 @@ const RAIL_POINTS = [
 ];
 
 const SPACING = 0.13;
-const RAIL_SPAN = 1.7;
+const RAIL_SPAN = 1.65;
 const FLY_SPAN = 0.35;
-const HOLD = 0.12;
+const HOLD = 0.3;
 const ASPECT = 16 / 9;
 
 function easeInOutCubic(t) {
@@ -32,7 +32,6 @@ export default function Projects() {
   const headerRef = useRef(null);
 
   const [selectedIndex, setSelectedIndex] = useState(null);
-  const [activeSlide, setActiveSlide] = useState(0);
   const [tooltip, setTooltip] = useState({ visible: false, x: 0, y: 0, project: null });
 
   // Heading blur-slide reveal
@@ -146,13 +145,10 @@ export default function Projects() {
             if (alpha <= 0.01) discard;
 
             vec4 tex = texture2D(uMap, vUv);
-            // Soft top-left glass reflection
             float sheen = smoothstep(0.9, 0.1, vUv.x + (1.0 - vUv.y)) * 0.14;
-            // Bottom crimson hover glow
             float redGlow = smoothstep(0.65, 0.0, vUv.y) * uHover * 0.25;
             vec3 col = tex.rgb + vec3(sheen) + vec3(0.95, 0.12, 0.22) * redGlow;
 
-            // Liquid glass rim
             float rim = smoothstep(-0.024, -0.004, d) * (1.0 - smoothstep(-0.004, 0.004, d));
             vec3 rimCol = mix(vec3(0.75, 0.75, 0.8), vec3(1.0, 0.3, 0.38), uHover);
             col = mix(col, rimCol, rim * (0.45 + uHover * 0.45));
@@ -169,7 +165,6 @@ export default function Projects() {
       return { mesh, mat, idx, hover: 0 };
     });
 
-    // Cycle card thumbnails every 2.4s
     const texTimer = setInterval(() => {
       cards.forEach((c) => {
         const next = (c.mesh.userData.currentTex + 1) % c.mesh.userData.textures.length;
@@ -178,7 +173,6 @@ export default function Projects() {
       });
     }, 2400);
 
-    // Compute 3x3 (or 2-col on narrow screens) grid layout in world space at z=0
     const getGridLayout = (w, h) => {
       const aspect = w / h;
       const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(42 / 2)) * 9;
@@ -186,9 +180,9 @@ export default function Projects() {
       const cols = aspect < 0.8 ? 2 : 3;
       const rows = Math.ceil(PROJECTS.length / cols);
       const gap = Math.min(viewW, viewH) * 0.025;
-      const topOffset = viewH * 0.24;
+      const topOffset = viewH * 0.28;
       const availW = viewW * 0.78;
-      const availH = viewH * 0.62;
+      const availH = viewH * 0.58;
       const cellWByW = (availW - gap * (cols - 1)) / cols;
       const cellHByH = (availH - gap * (rows - 1)) / rows;
       const cellH = Math.min(cellWByW / ASPECT, cellHByH);
@@ -252,7 +246,6 @@ export default function Projects() {
       );
       if (hits.length > 0) {
         const idx = hits[0].object.userData.projectIndex;
-        setActiveSlide(0);
         setSelectedIndex(idx);
       }
     };
@@ -295,7 +288,6 @@ export default function Projects() {
 
       smoothScroll += (targetScroll - smoothScroll) * (1 - Math.exp(-7 * dt));
       const hoverLerp = 1 - Math.exp(-9 * dt);
-
       const railScaleBase = 3.4 / ASPECT;
 
       cards.forEach((card, e) => {
@@ -331,7 +323,6 @@ export default function Projects() {
           card.mesh.quaternion.copy(railQuat);
           card.mesh.scale.setScalar(railScaleBase * (1 + card.hover * 0.05));
         } else {
-          // Quadratic Bezier fly-to-grid finale
           const rawFly = THREE.MathUtils.clamp((i - RAIL_SPAN) / FLY_SPAN, 0, 1);
           const fly = easeInOutCubic(rawFly);
 
@@ -395,12 +386,10 @@ export default function Projects() {
   const selectedProject = selectedIndex !== null ? PROJECTS[selectedIndex] : null;
 
   const handlePrev = () => {
-    setActiveSlide(0);
     setSelectedIndex((i) => (i === 0 ? PROJECTS.length - 1 : i - 1));
   };
 
   const handleNext = () => {
-    setActiveSlide(0);
     setSelectedIndex((i) => (i === PROJECTS.length - 1 ? 0 : i + 1));
   };
 
@@ -411,9 +400,12 @@ export default function Projects() {
       style={{ height: '420vh' }}
       className="relative z-10 w-full min-h-[2800px] border-t border-white/5"
     >
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between py-20 px-6 md:px-12 lg:px-20">
-        {/* Sticky Header */}
-        <div ref={headerRef} className="max-w-7xl w-full mx-auto pointer-events-none z-10">
+      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col">
+        {/* Centered Sticky Header */}
+        <div
+          ref={headerRef}
+          className="relative z-10 pt-24 px-6 flex flex-col items-center text-center pointer-events-none"
+        >
           <p
             data-proj-reveal
             className="text-[#a31515] text-xs sm:text-sm font-bold uppercase tracking-[0.22em] mb-2"
@@ -422,11 +414,11 @@ export default function Projects() {
           </p>
           <h2
             data-proj-reveal
-            className="text-3xl sm:text-5xl md:text-6xl font-black text-white uppercase tracking-tight"
+            className="text-5xl md:text-7xl font-black text-white uppercase tracking-tight"
           >
             PROJECTS.
           </h2>
-          <div data-proj-reveal className="w-20 h-1.5 bg-[#a31515] rounded-full mt-4" />
+          <div data-proj-reveal className="w-20 h-1.5 bg-[#a31515] rounded-full mt-4 mx-auto" />
         </div>
 
         {/* 3D WebGL Gallery */}
@@ -450,31 +442,9 @@ export default function Projects() {
             </>
           )}
         </div>
-
-        {/* Bottom quick-select bar */}
-        <div className="relative z-10 max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
-          <p className="text-xs font-mono uppercase tracking-widest text-gray-400">
-            Scroll to fly cards into grid · Click any card for details
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {PROJECTS.map((p, idx) => (
-              <button
-                key={p.slug}
-                type="button"
-                onClick={() => {
-                  setActiveSlide(0);
-                  setSelectedIndex(idx);
-                }}
-                className="glass-chip px-2.5 py-1 rounded-full text-[11px] font-mono"
-              >
-                {p.id}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
-      {/* Interactive Project Detail Modal */}
+      {/* Interactive Project Detail Modal (Matches Live Layout) */}
       {selectedProject && (
         <div
           role="dialog"
@@ -484,17 +454,17 @@ export default function Projects() {
           onClick={() => setSelectedIndex(null)}
         >
           <div
-            className="modal-dialog-enter glass glass-strong max-w-3xl w-full rounded-3xl p-5 md:p-8 max-h-[90vh] overflow-y-auto"
+            className="modal-dialog-enter glass glass-strong max-w-3xl w-full rounded-3xl overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Top Bar */}
-            <div className="flex items-start justify-between gap-4 mb-5">
-              <div>
-                <span className="glass-chip-red inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
+            {/* Header Bar */}
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-white/10 bg-white/[0.04]">
+              <div className="flex flex-wrap items-center gap-3 min-w-0">
+                <span className="glass-chip-red px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0">
                   {selectedProject.category}
                 </span>
-                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-white">
-                  {selectedProject.id} — {selectedProject.title}
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-white truncate">
+                  {selectedProject.title}
                 </h3>
               </div>
 
@@ -519,55 +489,43 @@ export default function Projects() {
                   type="button"
                   aria-label="Close modal"
                   onClick={() => setSelectedIndex(null)}
-                  className="glass-chip w-9 h-9 rounded-full flex items-center justify-center hover:!border-[#ff334b]"
+                  className="glass-chip w-9 h-9 rounded-full flex items-center justify-center !border-red-500/60 text-red-400 hover:!bg-red-600 hover:!text-white"
                 >
                   <X size={18} />
                 </button>
               </div>
             </div>
 
-            {/* Preview Image */}
-            <div className="relative rounded-2xl overflow-hidden border border-white/10 mb-5 bg-black">
+            {/* Body */}
+            <div className="overflow-y-auto">
               <img
-                src={selectedProject.images[activeSlide]}
+                src={selectedProject.images[0]}
                 alt={selectedProject.title}
-                className="w-full aspect-video object-cover"
+                className="w-full aspect-video object-cover bg-black"
               />
-              <div className="flex items-center justify-center gap-2 py-2.5 bg-black/60">
-                {selectedProject.images.map((img, i) => (
-                  <button
-                    key={img}
-                    type="button"
-                    aria-label={`Preview ${i + 1}`}
-                    onClick={() => setActiveSlide(i)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      activeSlide === i ? 'w-6 bg-[#ff2a3b]' : 'w-2 bg-white/30 hover:bg-white/60'
-                    }`}
-                  />
-                ))}
+              <div className="p-6">
+                <p className="text-gray-300 text-sm sm:text-base leading-relaxed">
+                  {selectedProject.description}
+                </p>
               </div>
             </div>
 
-            <p className="text-gray-300 text-sm sm:text-base leading-relaxed mb-5">
-              {selectedProject.description}
-            </p>
+            {/* Footer Bar */}
+            <div className="px-6 py-4 border-t border-white/10 bg-white/[0.04] flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-2">
+                {selectedProject.tags.map((tag) => (
+                  <span key={tag} className="glass-chip px-3 py-1 rounded-full text-xs font-medium">
+                    {tag}
+                  </span>
+                ))}
+              </div>
 
-            <div className="flex flex-wrap gap-2 mb-6">
-              {selectedProject.tags.map((tag) => (
-                <span key={tag} className="glass-chip px-3 py-1.5 rounded-full text-xs font-medium">
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            <div className="flex justify-end">
               <a
                 href="#contact"
                 onClick={() => setSelectedIndex(null)}
-                className="glass-red px-6 py-2.5 rounded-full text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+                className="glass-red px-5 py-2 rounded-full text-white text-xs font-bold uppercase tracking-wider shrink-0"
               >
                 DISCUSS PROJECT
-                <ArrowUpRight size={15} />
               </a>
             </div>
           </div>

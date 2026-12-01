@@ -49,20 +49,20 @@ export default function Services() {
       className="relative z-10 py-20 px-6 md:px-16 lg:px-24 border-t border-white/5"
     >
       <div className="max-w-7xl mx-auto">
-        <div className="services-heading mb-12">
-          <div className="flex items-center gap-2.5 mb-2">
+        <div className="services-heading mb-12 flex flex-col items-center text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[#ff2a3b] shadow-[0_0_10px_#ff2a3b]" />
             <p className="text-[#a31515] text-xs sm:text-sm font-bold uppercase tracking-[0.22em]">
               What I Do
             </p>
           </div>
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-black text-white uppercase tracking-tight">
+          <h2 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tight">
             SERVICES &amp; PRICING.
           </h2>
-          <div className="w-12 h-1 bg-[#a31515] rounded-full mt-4" />
+          <div className="w-12 h-1 bg-[#a31515] rounded-full mt-4 mx-auto" />
         </div>
 
-        <div className="grid-blur max-w-4xl grid grid-cols-2 gap-3 md:flex md:flex-col md:gap-4">
+        <div className="grid-blur max-w-4xl mx-auto grid grid-cols-2 gap-3 md:flex md:flex-col md:gap-4">
           {SERVICES.map((svc) => (
             <a
               key={svc.num}
@@ -73,15 +73,15 @@ export default function Services() {
               <div className="card-spotlight" />
 
               <div className="relative z-[1] flex flex-col md:flex-row md:items-center gap-3 md:gap-5">
-                <span className="glass-chip w-fit px-3 py-1 rounded-full text-xs font-mono font-bold text-gray-300">
+                <span className="glass-chip w-7 h-7 md:w-11 md:h-11 rounded-full flex items-center justify-center text-xs md:text-sm font-black text-gray-200 shrink-0">
                   {svc.num}
                 </span>
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div>
                   <h3 className="text-sm sm:text-base md:text-lg font-bold text-white group-hover:text-[#ff334b] transition-colors">
                     {svc.title}
                   </h3>
                   {svc.badge && (
-                    <span className="glass-chip-red px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                    <span className="glass-chip-red inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
                       {svc.badge}
                     </span>
                   )}
@@ -89,22 +89,24 @@ export default function Services() {
               </div>
 
               <div className="relative z-[1] flex items-center justify-between md:justify-end gap-4">
-                <div className="flex flex-col md:items-end">
+                <div className="flex flex-col md:items-end gap-1">
                   <span className="text-[11px] uppercase tracking-wider text-gray-400">
                     {svc.priceType}
                   </span>
-                  <span className="text-sm sm:text-base font-bold text-white">{svc.price}</span>
+                  <span className="glass-chip px-3 py-1 md:px-3.5 rounded-full text-xs sm:text-sm font-black text-white">
+                    {svc.price}
+                  </span>
                 </div>
 
-                <span className="w-9 h-9 rounded-full border border-white/15 bg-white/5 flex items-center justify-center text-gray-300 group-hover:bg-[#d81e2f] group-hover:border-[#ff334b] group-hover:text-white transition-all shrink-0">
-                  <ArrowUpRight size={16} />
+                <span className="glass-chip w-8 h-8 md:w-11 md:h-11 rounded-full flex items-center justify-center text-gray-300 group-hover:!bg-[#d81e2f] group-hover:!border-[#ff334b] group-hover:!text-white transition-all shrink-0">
+                  <ArrowUpRight size={20} />
                 </span>
               </div>
             </a>
           ))}
         </div>
 
-        <p className="text-xs sm:text-sm text-gray-500 mt-6 max-w-4xl">
+        <p className="text-center text-[11px] md:text-xs text-gray-500 mt-6 max-w-4xl mx-auto">
           *Final pricing depends on features, complexity, timeline and project scope.
         </p>
       </div>
