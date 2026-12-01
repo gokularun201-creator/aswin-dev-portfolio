@@ -16,7 +16,7 @@ export default function Footer() {
         {/* Center */}
         <div className="flex items-center gap-3">
           <a
-            href="https://github.com"
+            href="https://github.com/gokularun201-creator"
             target="_blank"
             rel="noopener noreferrer"
             className="glass-chip px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider hover:scale-105 transition-transform"
