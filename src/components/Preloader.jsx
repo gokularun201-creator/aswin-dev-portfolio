@@ -170,7 +170,7 @@ export default function Preloader({ onComplete }) {
         </div>
 
         <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.25em] text-gray-500">
-          <span>ASWIN.DEV</span>
+          <span>GOKUL R.DEV</span>
           <span>INITIALIZING EXPERIENCE</span>
         </div>
       </div>

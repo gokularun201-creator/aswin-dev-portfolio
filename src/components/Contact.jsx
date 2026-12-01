@@ -187,7 +187,7 @@ export default function Contact() {
                   {submitted && (
                     <div className="flex items-center gap-2 text-emerald-400 text-sm font-medium">
                       <CheckCircle2 size={18} />
-                      <span>Message received! Aswin will get back to you soon.</span>
+                      <span>Message received! Gokul R will get back to you soon.</span>
                     </div>
                   )}
                 </div>

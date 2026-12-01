@@ -234,7 +234,7 @@ export default function About() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
                   <div className="absolute bottom-5 left-4 right-4 text-center">
                     <p className="text-white text-xl md:text-2xl font-black uppercase tracking-wider leading-tight">
-                      ASWIN
+                      <span className="text-red-600">G</span>OKUL R
                     </p>
                     <p className="text-xs font-mono uppercase tracking-[0.22em] text-red-400 mt-1">
                       INDEPENDENT DEVELOPER

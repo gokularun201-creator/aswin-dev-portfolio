@@ -17,10 +17,10 @@ export default function Navbar() {
       <div className="glass max-w-7xl mx-auto rounded-2xl px-5 md:px-8 py-2.5 flex items-center justify-between !bg-[#111113]/80">
         <a
           href="/"
-          className="group text-white text-2xl font-black uppercase tracking-tight flex items-center"
+          className="group text-white text-2xl font-black uppercase tracking-tight flex items-center whitespace-nowrap shrink-0"
         >
-          <span className="text-red-600 drop-shadow-[0_0_10px_rgba(220,38,38,0.8)]">A</span>
-          <span className="transition-colors duration-300 group-hover:text-red-500">SWIN.</span>
+          <span className="text-red-600 drop-shadow-[0_0_10px_rgba(220,38,38,0.8)]">G</span>
+          <span className="transition-colors duration-300 group-hover:text-red-500">OKUL R.</span>
         </a>
 
         <div className="hidden md:flex items-center gap-8">
