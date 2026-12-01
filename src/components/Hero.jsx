@@ -186,7 +186,13 @@ export default function Hero({ ready = true }) {
     const texLoader = new THREE.TextureLoader();
     const redBgTex = texLoader.load('/assets/hero-red-bg.jpg');
     redBgTex.colorSpace = THREE.SRGBColorSpace;
-    const profileTex = texLoader.load('/media/profile.jpg');
+    let profileAspect = 0.75;
+    const profileTex = texLoader.load('/media/profile.jpg', (tex) => {
+      if (tex.image && tex.image.width && tex.image.height) {
+        profileAspect = tex.image.width / tex.image.height;
+        buildShards();
+      }
+    });
     profileTex.colorSpace = THREE.SRGBColorSpace;
 
     // World dimensions visible at z=0 for FOV 35, camZ=10
@@ -217,8 +223,29 @@ export default function Hero({ ready = true }) {
       const radius = minDim * 0.022;
       const depth = minDim * 0.04;
 
+      // Aspect-preserving object-cover UV mapping so face is never stretched
+      const frameAspect = W / H;
+      const uScale = frameAspect > profileAspect ? 1 : frameAspect / profileAspect;
+      const vScale = frameAspect > profileAspect ? profileAspect / frameAspect : 1;
+      const uCenter = 0.5;
+      const vCenter = 0.62;
+
+      const applyCoverUVs = (geo) => {
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          const u = THREE.MathUtils.clamp((px / W) * uScale + uCenter, 0, 1);
+          const v = THREE.MathUtils.clamp((py / H) * vScale + vCenter, 0, 1);
+          uv.setXY(i, u, v);
+        }
+        uv.needsUpdate = true;
+      };
+
       // Subtle backing plane behind shards so rounded bevel junctions never show a black hole
       const backGeo = new THREE.PlaneGeometry(W, H);
+      applyCoverUVs(backGeo);
       const backMat = new THREE.MeshBasicMaterial({
         map: profileTex,
         transparent: true,
@@ -239,15 +266,7 @@ export default function Hero({ ready = true }) {
           bevelSegments: 3,
         });
 
-        // Map UVs cleanly across the full shard frame [0..1]
-        const pos = geo.attributes.position;
-        const uv = geo.attributes.uv;
-        for (let i = 0; i < pos.count; i++) {
-          const px = pos.getX(i);
-          const py = pos.getY(i);
-          uv.setXY(i, THREE.MathUtils.clamp(px / W + 0.5, 0, 1), THREE.MathUtils.clamp(py / H + 0.5, 0, 1));
-        }
-        uv.needsUpdate = true;
+        applyCoverUVs(geo);
 
         const mat = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color('#ffffff'),
