@@ -223,12 +223,12 @@ export default function Hero({ ready = true }) {
       const radius = minDim * 0.022;
       const depth = minDim * 0.04;
 
-      // Aspect-preserving object-cover UV mapping so face is never stretched
+      // Aspect-preserving object-cover UV mapping (zero edge-clamping) showing head, neck, and upper shirt
       const frameAspect = W / H;
       const uScale = frameAspect > profileAspect ? 1 : frameAspect / profileAspect;
       const vScale = frameAspect > profileAspect ? profileAspect / frameAspect : 1;
       const uCenter = 0.5;
-      const vCenter = 0.62;
+      const vCenter = 0.5;
 
       const applyCoverUVs = (geo) => {
         const pos = geo.attributes.position;
