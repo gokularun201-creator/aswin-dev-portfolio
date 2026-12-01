@@ -209,9 +209,21 @@ export default function Hero({ ready = true }) {
         : SHARD_POLYS_DESKTOP;
 
       const minDim = Math.min(W, H);
-      const inset = minDim * 0.012;
-      const radius = minDim * 0.035;
-      const depth = minDim * 0.045;
+      const inset = minDim * 0.006;
+      const radius = minDim * 0.022;
+      const depth = minDim * 0.04;
+
+      // Subtle backing plane behind shards so rounded bevel junctions never show a black hole
+      const backGeo = new THREE.PlaneGeometry(W, H);
+      const backMat = new THREE.MeshBasicMaterial({
+        map: profileTex,
+        transparent: true,
+        opacity: 0.85,
+      });
+      const backMesh = new THREE.Mesh(backGeo, backMat);
+      backMesh.position.z = -0.25;
+      backMesh.userData.isBacking = true;
+      shardGroup.add(backMesh);
 
       polys.forEach((poly, idx) => {
         const { shape, cx, cy } = buildRoundedShape(poly, W, H, inset, radius);
@@ -223,31 +235,28 @@ export default function Hero({ ready = true }) {
           bevelSegments: 3,
         });
 
-        // Map UVs so the portrait is framed on the right half of the shards
+        // Map UVs cleanly across the full shard frame [0..1]
         const pos = geo.attributes.position;
         const uv = geo.attributes.uv;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i);
           const py = pos.getY(i);
-          const u = (px / W + 0.5 - 0.32) / 0.68;
-          const v = py / H + 0.5;
-          uv.setXY(i, THREE.MathUtils.clamp(u, 0, 1), THREE.MathUtils.clamp(v, 0, 1));
+          uv.setXY(i, THREE.MathUtils.clamp(px / W + 0.5, 0, 1), THREE.MathUtils.clamp(py / H + 0.5, 0, 1));
         }
         uv.needsUpdate = true;
 
-        const isPortraitShard = idx === 1 || idx === 2 || idx === 3 || idx === 4;
         const mat = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(isPortraitShard ? '#ffffff' : '#14141b'),
-          map: isPortraitShard ? profileTex : redBgTex,
+          color: new THREE.Color('#ffffff'),
+          map: profileTex,
           roughness: 0.34,
           metalness: 0.08,
           clearcoat: 0.75,
           clearcoatRoughness: 0.12,
-          iridescence: 0.5,
-          iridescenceIOR: 1.55,
+          iridescence: 0.55,
+          iridescenceIOR: 1.6,
           emissive: new THREE.Color('#ffffff'),
-          emissiveMap: isPortraitShard ? profileTex : redBgTex,
-          emissiveIntensity: isPortraitShard ? 0.72 : 0.78,
+          emissiveMap: profileTex,
+          emissiveIntensity: 0.82,
         });
 
         const mesh = new THREE.Mesh(geo, mat);
@@ -405,6 +414,12 @@ export default function Hero({ ready = true }) {
 
       const maxSpan = Math.max(W, H);
       const liftLerp = 1 - Math.exp(-7 * dt);
+
+      shardGroup.children.forEach((child) => {
+        if (child.userData?.isBacking && child.material) {
+          child.material.opacity = Math.max(0, 0.85 * (1 - ae * 1.6));
+        }
+      });
 
       shards.forEach((s) => {
         const isHovered = s.idx === hoveredIdx;
