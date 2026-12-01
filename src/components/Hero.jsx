@@ -507,7 +507,7 @@ export default function Hero({ ready = true }) {
             data-hero-reveal
             className="text-white text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl font-black tracking-tight leading-[0.88] uppercase mb-4 md:mb-5"
           >
-            <span className="text-red-600 drop-shadow-[0_0_16px_rgba(220,38,38,0.65)]">G</span>OKUL R
+            <span className="text-red-600 drop-shadow-[0_0_16px_rgba(220,38,38,0.65)]">G</span>OKUL
           </h1>
 
           <p

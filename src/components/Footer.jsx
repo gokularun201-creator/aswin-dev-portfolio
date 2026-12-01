@@ -6,7 +6,7 @@ export default function Footer() {
         <div className="text-center md:text-left">
           <a href="/" className="text-2xl font-black uppercase tracking-tight inline-block mb-1">
             <span className="text-red-600 drop-shadow-[0_0_10px_rgba(220,38,38,0.8)]">G</span>
-            <span>OKUL R.</span>
+            <span>OKUL.</span>
           </a>
           <p className="text-[11px] font-mono tracking-widest uppercase text-gray-400">
             Full-Stack &amp; AI Developer
@@ -53,7 +53,7 @@ export default function Footer() {
             </a>
           </div>
           <p className="text-[11px] font-mono uppercase tracking-wider text-gray-500">
-            © 2026 Gokul R. All rights reserved.
+            © 2026 Gokul. All rights reserved.
           </p>
         </div>
       </div>

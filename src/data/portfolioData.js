@@ -235,6 +235,6 @@ export const CONTACT_INFO = {
   phone: '73395639994',
   email: 'aswin.swag19@gmail.com',
   whatsappUrl:
-    'https://wa.me/73395639994?text=Hi%20Gokul%20R%2C%20I%20visited%20your%20portfolio%20and%20would%20like%20to%20discuss%20a%20project.',
+    'https://wa.me/73395639994?text=Hi%20Gokul%2C%20I%20visited%20your%20portfolio%20and%20would%20like%20to%20discuss%20a%20project.',
   telUrl: 'tel:+73395639994',
 };
